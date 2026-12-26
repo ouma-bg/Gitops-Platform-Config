@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Never use set -x: the join token is confidential.
+disk=/dev/disk/azure/scsi1/lun0
+for i in $(seq 1 120); do [ -b "$disk" ] && break; sleep 5; done
+[ -b "$disk" ] || { echo 'Persistent LUN 0 not found' >&2; exit 1; }
+fs=$(blkid -o value -s TYPE "$disk" || true)
+if [ -z "$fs" ]; then
+  [ -z "$(wipefs --no-act --noheadings --output TYPE "$disk")" ] || { echo 'Unknown disk signature; refusing to format' >&2; exit 1; }
+  mkfs.ext4 "$disk" >/dev/null
+elif [ "$fs" != ext4 ]; then
+  echo 'Unexpected filesystem; refusing to overwrite' >&2
+  exit 1
+fi
+mkdir -p /var/lib/rancher
+uuid=$(blkid -o value -s UUID "$disk")
+grep -q "UUID=$uuid " /etc/fstab || echo "UUID=$uuid /var/lib/rancher ext4 defaults,nofail,x-systemd.device-timeout=120s 0 2" >> /etc/fstab
+mountpoint -q /var/lib/rancher || mount /var/lib/rancher
+mountpoint -q /var/lib/rancher || exit 1
+service=%{ if server }k3s%{ else }k3s-agent%{ endif }
+mkdir -p "/etc/systemd/system/$service.service.d"
+printf '[Unit]\nRequiresMountsFor=/var/lib/rancher\n' > "/etc/systemd/system/$service.service.d/persistent-data.conf"
+if [ ! -x /usr/local/bin/k3s ]; then
+%{ if server }
+  curl --retry 5 -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${version}' K3S_TOKEN='${token}' sh -s - server \
+    --node-name '${node_name}' --node-ip '${node_ip}' --tls-san 127.0.0.1 \
+    --disable traefik --disable servicelb --secrets-encryption --write-kubeconfig-mode 600
+%{ else }
+  for i in $(seq 1 180); do curl --connect-timeout 5 -sfk 'https://${server_ip}:6443/ping' >/dev/null && break; sleep 5; done
+  curl --retry 5 -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${version}' K3S_TOKEN='${token}' K3S_URL='https://${server_ip}:6443' \
+    sh -s - agent --node-name '${node_name}' --node-ip '${node_ip}'
+%{ endif }
+fi
+systemctl daemon-reload
+systemctl enable --now "$service"
+/usr/local/bin/k3s --version

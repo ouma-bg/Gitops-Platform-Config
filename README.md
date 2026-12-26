@@ -144,3 +144,16 @@ Based on the original [Gitops-Platform-Config](https://github.com/Holuphilix/Git
 AWS deployment work starts from the existing phase8 branch. See [AWS status, runbook and validation evidence](docs/aws-validation.md). Live AWS deployment is pending; the local kind platform is unchanged.
 
 Persistent academic AWS access is required before deployment. The Cloud Developing sandbox is excluded because its resources expire with the session. See [verified academic access and alternatives](docs/aws-academic-access.md).
+
+## Azure for Students alternative
+
+The isolated `feat/azure-deployment` branch prepares AzureRM infrastructure,
+persistent managed disks, k3s, the existing Argo CD bootstrap and Azure-specific
+GitOps overlays. [Read the verified status, cost comparison and deployment guide](docs/azure.md).
+Azure for Students is active with USD 100 credit and spending limit On.
+The authenticated Spain Central plan creates 12 resources without changes or
+destruction. One B4as_v2 (4 vCPU / 16 GiB), two persistent 32 GiB disks and an
+IPv4 address are estimated at USD 48.89 for 45 days at 4 active hours/day,
+plus a USD 20 reserve. Deallocate outside use; continuous operation exceeds
+the credit. Deployment awaits explicit approval; no live validation is claimed.
+The AWS and local platform code is preserved.
