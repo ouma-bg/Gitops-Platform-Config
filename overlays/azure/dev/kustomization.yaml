@@ -23,6 +23,3 @@ patches:
       kind: HTTPRoute
       metadata:
         name: sample-microservice
-images:
-  - name: ghcr.io/salaheddine-ai/sample-microservice
-    digest: sha256:75b9e609ab2b55af4ff986e7a508d817cb1608ba0b3900db941f7e5dc0d79b59
