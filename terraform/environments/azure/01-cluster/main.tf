@@ -190,12 +190,13 @@ resource "azurerm_virtual_machine_extension" "k3s" {
   # Protected settings are secret in Azure but still present in private TF state.
   protected_settings = jsonencode({
     script = base64encode(templatefile("${path.module}/bootstrap-k3s.sh.tftpl", {
-      token     = random_password.join.result
-      version   = var.k3s_version
-      server    = count.index == 0
-      node_ip   = "10.30.1.${10 + count.index}"
-      server_ip = "10.30.1.10"
-      node_name = "${var.cluster_name}-${count.index}"
+      token                  = random_password.join.result
+      version                = var.k3s_version
+      server                 = count.index == 0
+      node_ip                = "10.30.1.${10 + count.index}"
+      server_ip              = "10.30.1.10"
+      node_name              = "${var.cluster_name}-${count.index}"
+      auto_deallocate_script = file("${path.module}/../../../scripts/install-auto-deallocate.sh")
     }))
   })
   depends_on = [azurerm_virtual_machine_data_disk_attachment.k3s]

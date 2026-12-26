@@ -34,3 +34,5 @@ fi
 systemctl daemon-reload
 systemctl enable --now "$service"
 /usr/local/bin/k3s --version
+
+${auto_deallocate_script}

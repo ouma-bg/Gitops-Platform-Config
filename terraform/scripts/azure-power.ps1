@@ -15,11 +15,10 @@ foreach($node in ($nodes | Sort-Object name)){
     if($Action -eq 'Start'){
       $policy=az rest --method get --url "https://management.azure.com/subscriptions/$SubscriptionId`?api-version=2022-12-01" --output json --only-show-errors | ConvertFrom-Json
       if($LASTEXITCODE -ne 0 -or $policy.subscriptionPolicies.spendingLimit -ne 'On' -or $policy.subscriptionPolicies.quotaId -ne 'AzureForStudents_2018-01-01'){throw 'Students financial guard failed'}
-      # Cloud-side daily schedule survives disconnection of this computer.
-      # Rearm before every session; UTC avoids daylight-saving ambiguity.
-      $deadline=[DateTime]::UtcNow.AddHours(4).ToString('HHmm')
-      az vm auto-shutdown --subscription $SubscriptionId --resource-group $ResourceGroup --name $node.name --time $deadline --only-show-errors --output none
-      if($LASTEXITCODE -ne 0){throw 'Cannot arm four-hour shutdown; refusing to start'}
+      # The installed systemd timer fires four hours after every VM boot.
+      # A self-scoped managed identity calls ARM deallocate; no user token is
+      # stored on the VM and Spain Central's unsupported schedules are avoided.
+      if(-not $node.identity.principalId){throw 'Self-deallocation identity missing; refusing to start'}
       az vm start --subscription $SubscriptionId --resource-group $ResourceGroup --name $node.name --only-show-errors
     } else {
       # OS and managed data disks remain allocated and continue consuming credit.

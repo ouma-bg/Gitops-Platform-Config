@@ -5,4 +5,5 @@ resources:
   - dev-microservice.yaml
   - staging-microservice.yaml
   - prod-microservice.yaml
-# Optional add-ons must be selected explicitly after measured capacity and budget review.
+  - addons/security
+  - addons/monitoring
