@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../monitoring/rules
+patches:
+- target:
+    group: monitoring.coreos.com
+    version: v1
+    kind: PrometheusRule
+    name: sample-microservice-slo
+  patch: "- op: replace\n  path: /spec/groups/0/rules/0/expr\n  value: (sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"\
+    ,status=~\"5..\"}[5m])) or on(namespace) (0 * sum by (namespace)\n    (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[5m]))))\
+    \ / sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[5m]))\n- op: replace\n  path: /spec/groups/0/rules/1/expr\n\
+    \  value: (sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\",status=~\"5..\"}[30m])) or on(namespace) (0 *\
+    \ sum by (namespace)\n    (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[30m])))) / sum by (namespace) (rate(http_requests_total{job=\"\
+    sample-microservice\",route!~\"/metrics|/health\"}[30m]))\n- op: replace\n  path: /spec/groups/0/rules/2/expr\n  value: (sum by (namespace) (rate(http_requests_total{job=\"\
+    sample-microservice\",route!~\"/metrics|/health\",status=~\"5..\"}[1h])) or on(namespace) (0 * sum by (namespace)\n    (rate(http_requests_total{job=\"sample-microservice\"\
+    ,route!~\"/metrics|/health\"}[1h])))) / sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[1h]))\n- op: replace\n\
+    \  path: /spec/groups/0/rules/3/expr\n  value: (sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\",status=~\"\
+    5..\"}[6h])) or on(namespace) (0 * sum by (namespace)\n    (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[6h])))) / sum by\
+    \ (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[6h]))\n- op: replace\n  path: /spec/groups/0/rules/4/expr\n \
+    \ value: (sum by (namespace) (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\",status=~\"5..\"}[3d])) or on(namespace) (0 * sum\
+    \ by (namespace)\n    (rate(http_requests_total{job=\"sample-microservice\",route!~\"/metrics|/health\"}[3d])))) / sum by (namespace) (rate(http_requests_total{job=\"\
+    sample-microservice\",route!~\"/metrics|/health\"}[3d]))\n"

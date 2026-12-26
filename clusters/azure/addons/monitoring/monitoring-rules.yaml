@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/ouma-bg/Gitops-Platform-Config.git
     targetRevision: feat/azure-deployment
-    path: monitoring/rules
+    path: platform/azure/rules
 
   destination:
     server: https://kubernetes.default.svc
