@@ -6,8 +6,8 @@ output "kube_context" {
   value = var.cluster_name
 }
 
-output "server_public_ip" {
-  value = aws_eip.server.public_ip
+output "server_instance_id" {
+  value = aws_instance.server.id
 }
 
 output "node_instance_ids" {

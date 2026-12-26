@@ -57,7 +57,7 @@ resource "helm_release" "argocd" {
   namespace        = var.argocd_namespace
   create_namespace = true
 
-  wait    = true
+  wait = true
   # First pull of the Argo CD image (221 MB) can take ~8 min on a slow link;
   # the pre-install hook waits for it. Later rebuilds hit the image cache.
   timeout = 1800

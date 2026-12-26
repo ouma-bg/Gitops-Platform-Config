@@ -1,9 +1,7 @@
 terraform {
   required_version = ">= 1.7.0"
 
-  # Local state on purpose: the AWS Academy sandbox deletes every resource when
-  # the session ends, so a remote S3 backend would itself disappear. On a
-  # long-lived account this becomes an S3 backend with locking (see README).
+  # Local state contains secrets. Preserve it across lab sessions.
   backend "local" {
     path = "terraform.tfstate"
   }
@@ -12,10 +10,6 @@ terraform {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 6.0"
-    }
-    http = {
-      source  = "hashicorp/http"
-      version = "~> 3.4"
     }
     random = {
       source  = "hashicorp/random"
@@ -28,7 +22,8 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region              = var.region
+  allowed_account_ids = [var.academy_account_id]
 
   default_tags {
     tags = {

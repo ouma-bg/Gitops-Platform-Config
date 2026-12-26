@@ -19,5 +19,5 @@ variable "gitops_repo_url" {
 variable "gitops_revision" {
   description = "Revision tracked by the root Application."
   type        = string
-  default     = "main"
+  default     = "feat/aws-deployment-validation"
 }

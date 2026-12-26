@@ -138,3 +138,9 @@ Compared with the original project this repo started from (`holuphilix/sample-mi
 ## Acknowledgements
 
 Based on the original [Gitops-Platform-Config](https://github.com/Holuphilix/Gitops-Platform-Config) by Philip Oludolamu (Holuphilix), extended with GHCR digest pinning, automated image-update pull requests, ServiceMonitor scraping, persistent monitoring storage and metrics-server.
+
+## AWS Academy validation
+
+AWS deployment work starts from the existing phase8 branch. See [AWS status, runbook and validation evidence](docs/aws-validation.md). Live AWS deployment is pending; the local kind platform is unchanged.
+
+Persistent academic AWS access is required before deployment. The Cloud Developing sandbox is excluded because its resources expire with the session. See [verified academic access and alternatives](docs/aws-academic-access.md).

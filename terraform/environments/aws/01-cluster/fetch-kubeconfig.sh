@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Fetch the k3s kubeconfig from the server through SSM Run Command.
-# Inputs (environment): AWS_REGION INSTANCE_ID PUBLIC_IP CONTEXT KUBECONFIG_OUT
+# Inputs: AWS_REGION AWS_PROFILE INSTANCE_ID CONTEXT KUBECONFIG_OUT.
+# Start an SSM tunnel 127.0.0.1:16443 -> server:6443 before using this file.
 set -euo pipefail
+[ ! -e "$KUBECONFIG_OUT" ] || { echo "Refusing to overwrite an existing kubeconfig" >&2; exit 1; }
 
 echo "Waiting for the instance to register with SSM..."
 for _ in $(seq 1 60); do
@@ -26,7 +28,7 @@ for _ in $(seq 1 40); do
   if grep -q "certificate-authority-data" <<<"$out"; then
     mkdir -p "$(dirname "$KUBECONFIG_OUT")"
     umask 077
-    sed -e "s#https://127.0.0.1:6443#https://${PUBLIC_IP}:6443#" \
+    sed -e "s#https://127.0.0.1:6443#https://127.0.0.1:16443#" \
         -e "s#: default\$#: ${CONTEXT}#" <<<"$out" > "$KUBECONFIG_OUT"
     echo "kubeconfig written to $KUBECONFIG_OUT (context ${CONTEXT})"
     exit 0

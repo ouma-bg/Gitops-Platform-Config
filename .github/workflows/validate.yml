@@ -54,7 +54,7 @@ jobs:
       - name: Render and validate Kustomize targets
         run: |
           set -euo pipefail
-          for target in overlays/dev overlays/staging overlays/prod monitoring/dashboards platform/gateway platform/rbac platform/secrets; do
+          for target in overlays/dev overlays/staging overlays/prod overlays/aws/dev overlays/aws/staging overlays/aws/prod clusters/aws monitoring/dashboards platform/gateway platform/rbac platform/secrets; do
             echo "::group::${target}"
             kubectl kustomize "${target}" \
               | kubeconform -strict -summary \
@@ -116,10 +116,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [01-cluster, 02-bootstrap]
+        stack: [local/01-cluster, local/02-bootstrap, aws/01-cluster, aws/02-bootstrap]
     defaults:
       run:
-        working-directory: terraform/environments/local/${{ matrix.stack }}
+        working-directory: terraform/environments/${{ matrix.stack }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
