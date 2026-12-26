@@ -3,7 +3,29 @@ set -euo pipefail
 install -d -m 755 /usr/local/lib/gitops-academic
 cat > /usr/local/lib/gitops-academic/deallocate.py <<'PY'
 #!/usr/bin/env python3
-import json, urllib.request
+import json, urllib.request, os, sys, time, datetime
+from pathlib import Path
+
+# Charge cumulative uptime across restarts, using the persistent data disk.
+# Stop requesting compute after 3h45/day, leaving 15 minutes for Azure's
+# asynchronous deallocation within the forecast of four billed hours/day.
+if '--budget-guard' in sys.argv:
+    ledger = Path('/var/lib/rancher/academic-runtime-budget.json')
+    day = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    uptime = float(Path('/proc/uptime').read_text().split()[0])
+    old = json.loads(ledger.read_text()) if ledger.exists() else {}
+    same_day = old.get('day') == day
+    delta = max(0, uptime - old.get('uptime', 0)) if old.get('boot') == boot else uptime
+    used = (old.get('used_seconds', 0) if same_day else 0) + delta
+    # Atomic update, never put access tokens in this ledger.
+    temporary = ledger.with_suffix('.tmp')
+    temporary.write_text(json.dumps({'day':day,'boot':boot,'uptime':uptime,'used_seconds':used}))
+    os.chmod(temporary, 0o600)
+    temporary.replace(ledger)
+    print('Academic daily runtime charged:', int(used), 'seconds; limit:', 13500)
+    if used < 13500:
+        raise SystemExit(0)
 def read_json(url, headers):
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -49,4 +71,31 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now gitops-auto-deallocate.timer
+cat > /etc/systemd/system/gitops-daily-budget.service <<'UNIT'
+[Unit]
+Description=Cumulative academic VM runtime guard across restarts
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/lib/rancher
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/gitops-academic/deallocate.py --budget-guard
+User=root
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+UNIT
+cat > /etc/systemd/system/gitops-daily-budget.timer <<'UNIT'
+[Unit]
+Description=Check persistent daily academic runtime every minute
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=gitops-daily-budget.service
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now gitops-daily-budget.timer
 systemctl list-timers gitops-auto-deallocate.timer --no-pager

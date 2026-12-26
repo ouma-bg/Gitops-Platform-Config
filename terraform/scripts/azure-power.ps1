@@ -15,6 +15,9 @@ foreach($node in ($nodes | Sort-Object name)){
     if($Action -eq 'Start'){
       $policy=az rest --method get --url "https://management.azure.com/subscriptions/$SubscriptionId`?api-version=2022-12-01" --output json --only-show-errors | ConvertFrom-Json
       if($LASTEXITCODE -ne 0 -or $policy.subscriptionPolicies.spendingLimit -ne 'On' -or $policy.subscriptionPolicies.quotaId -ne 'AzureForStudents_2018-01-01'){throw 'Students financial guard failed'}
+      $budget=az rest --method get --url "https://management.azure.com/subscriptions/$SubscriptionId/providers/Microsoft.Consumption/budgets/gitops-academic-credit-guard?api-version=2024-08-01" --query properties.currentSpend --output json --only-show-errors | ConvertFrom-Json
+      if($LASTEXITCODE -ne 0){throw 'Cannot read the academic budget; refusing to start'}
+      if($null -ne $budget -and $budget.amount -ge 80){throw 'Reserve guard: observed consumption reached USD 80; do not start'}
       # The installed systemd timer fires four hours after every VM boot.
       # A self-scoped managed identity calls ARM deallocate; no user token is
       # stored on the VM and Spain Central's unsupported schedules are avoided.
